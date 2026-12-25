@@ -5,7 +5,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Google Tag Manager -->
-    
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
     j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -24,14 +23,21 @@
 <meta property="og:url" content="https://meshery.io/programs/" />
 <meta property="og:site_name" content="Meshery" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-11-24T17:41:58+00:00" />
-<meta property="article:modified_time" content="2026-11-24T17:41:58+00:00" />
+<meta property="article:published_time" content="2026-12-25T06:26:13+00:00" />
+<meta property="article:modified_time" content="2026-12-25T06:26:13+00:00" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Programs" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-11-24T17:41:58+00:00","datePublished":"2026-11-24T17:41:58+00:00","description":"Internship programs Meshery participates in","headline":"Programs","mainEntityOfPage":{"@type":"WebPage","@id":"https://meshery.io/programs/"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/programs/"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"The Meshery Authors"},"dateModified":"2026-12-25T06:26:13+00:00","datePublished":"2026-12-25T06:26:13+00:00","description":"Internship programs Meshery participates in","headline":"Programs","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://meshery.io/assets/images/logos/meshery-gradient.png"},"name":"The Meshery Authors"},"url":"https://meshery.io/programs/"}</script>
 <!-- End Jekyll SEO tag -->
  <link type="application/atom+xml" rel="alternate" href="https://meshery.io/feed.xml" title="Meshery" /> 
+    <link
+      rel="preload"
+      href="/assets/fonts/qanelas-soft/QanelasSoftRegular.otf"
+      as="font"
+      type="font/otf"
+      crossorigin
+    />
     <link rel="stylesheet" href="/css/stellarnav.css" />
     <!-- 
     
@@ -65,8 +71,7 @@
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css?family=Open+Sans"
-    />
-    <script type="application/ld+json">
+    /><script type="application/ld+json">
       {
         "@context": "http://schema.org",
         "@type": "WebSite",
@@ -126,40 +131,74 @@
             document.documentElement.classList.add("banner-dismissed");
           }
     
-        if (localStorage.getItem("mode") === "light-mode") {
-          body.classList.remove("dark-mode");
-    
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => e.src = e.dataset.logoForLight);
+        const THEME_KEY = "mode";
+        const systemThemeQuery = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)");
+
+        function getSavedTheme() {
+          try {
+            const saved = localStorage.getItem(THEME_KEY);
+            return saved === "light-mode" || saved === "dark-mode" ? saved : null;
+          } catch {
+            return null;
+          }
         }
 
-        // Automatically set logos based on initial theme
-        document.addEventListener('DOMContentLoaded', () => {
-          let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-          allLogos.forEach(e => {
-            e.src = body.classList.contains("dark-mode") ? e.dataset.logoForDark : e.dataset.logoForLight;
+        function getResolvedTheme() {
+          return getSavedTheme() || (systemThemeQuery && systemThemeQuery.matches ? "light-mode" : "dark-mode");
+        }
+
+        function applyTheme(mode, { persist = false, emit = true } = {}) {
+          const isDark = mode === "dark-mode";
+          body.classList.toggle("dark-mode", isDark);
+
+          document.querySelectorAll("#logo-dark-light, .logo-dark-light").forEach((logo) => {
+            const src = isDark ? logo.dataset.logoForDark : logo.dataset.logoForLight;
+            if (src) logo.src = src;
           });
 
-          // emit the theme event
-          document.dispatchEvent(new CustomEvent("themeChange",{
-			      detail : {value : localStorage.getItem("mode")},
-			      bubbles: true ,
-		      }))
+          const toggleBtn = document.getElementById("mode-toggle-btn");
+          if (toggleBtn) toggleBtn.setAttribute("aria-pressed", String(isDark));
+
+          if (persist) {
+            try {
+              localStorage.setItem(THEME_KEY, mode);
+            } catch { /* storage unavailable */ }
+          }
+
+          if (emit) {
+            document.dispatchEvent(new CustomEvent("themeChange", {
+              detail: { value: mode },
+              bubbles: true,
+            }));
+          }
+        }
+
+        window.__applyTheme = applyTheme;
+
+        // Apply before paint to avoid flashing the wrong theme; sync full DOM on load.
+        applyTheme(getResolvedTheme(), { emit: false });
+        document.addEventListener("DOMContentLoaded", () => applyTheme(getResolvedTheme()));
+
+        if (systemThemeQuery && systemThemeQuery.addEventListener) {
+          systemThemeQuery.addEventListener("change", () => {
+            if (!getSavedTheme()) applyTheme(getResolvedTheme());
+          });
+        }
+
+        window.addEventListener("storage", (event) => {
+          if (event.key === THEME_KEY || event.key === null) {
+            applyTheme(getResolvedTheme());
+          }
         });
 
 
         document.addEventListener("DOMContentLoaded", function() {
-          // $('.sitewide-banner').animate({top: 0});
           const banner = document.querySelector(".sitewide-banner");
           if (!banner || isBannerDismissed()) {
             return;
           }
-          setTimeout(function() {
-            banner.classList.remove("hidden");
-            
-          }, 0); // Add a delay of 1 second before showing the banner
 
-        const closeBtn = banner.querySelector(".banner-close");
+          const closeBtn = banner.querySelector(".banner-close");
           if (closeBtn) {
             closeBtn.addEventListener("click", function () {
               banner.classList.add("dismissed");
@@ -167,7 +206,7 @@
                 localStorage.setItem(BANNER_KEY, "true");
               } catch { }
             });
-          };
+          }
         });
 
       </script>
@@ -530,11 +569,11 @@
 	
 	</div>
 </nav>
-      <button class="nav-mode-icon" id="mode-toggle-btn" style="text-align: center; background: transparent;">
+      <button class="nav-mode-icon" id="mode-toggle-btn" type="button" aria-label="Dark mode" aria-pressed="true" style="text-align: center; background: transparent;">
         <img class="nav-text" id="logo-dark-light"
           src="/assets/images/nav-icons/mode-toggle-icon-moon.png"
           data-logo-for-dark="/assets/images/nav-icons/mode-toggle-icon-moon.png"
-          data-logo-for-light="/assets/images/nav-icons/mode-toggle-icon-sun.png" alt="theme-logo" />
+          data-logo-for-light="/assets/images/nav-icons/mode-toggle-icon-sun.png" alt="" />
       </button>
     </div>
   </header>
@@ -759,7 +798,7 @@
         <p class="p-normal">Engage with contributors. Contribute to Meshery.</p>
         <div class="mailing-btn">
           <a
-            class="button"
+            class="button newsletter-subscribe-btn"
             href="https://groups.google.com/a/meshery.io/g/developers"
             >Subscribe</a
           >
@@ -781,7 +820,7 @@
         <p class="p-normal">Learn about Meshery. Troubleshoot issues. Share cloud native experiences.</p>
         <div class="mailing-btn">
           <a
-            class="button"
+            class="button newsletter-subscribe-btn"
             href="https://groups.google.com/a/meshery.io/g/users"
             >Subscribe</a
           >
@@ -802,7 +841,7 @@
         </div>
         <p class="p-normal">Contact Meshery Maintainers via email.</p>
         <div class="mailing-btn">
-          <a class="button" href="mailto:maintainers@meshery.io">Send email</a>
+          <a class="button newsletter-subscribe-btn" href="mailto:maintainers@meshery.io">Send email</a>
         </div>
       </div>
     <div class="bg-grey-300">
@@ -814,7 +853,7 @@
       <div class="mailing-container mail-link-div">
         <a
           class="mail-link"
-          href="mailto:security@meshery.dev"
+          href="mailto:security@meshery.io"
           >security@meshery.io</a
         >
       </div>
@@ -823,10 +862,10 @@
       </p>
       <div style="display:flex; flex-direction:column; gap: .5rem;justify-content: flex-end;"> 
         <div class="mailing-btn">
-            <a class="button" href="mailto:maintainers@meshery.io">Send email</a>
+            <a class="button newsletter-subscribe-btn" href="mailto:security@meshery.io">Send email</a>
           </div>
         <div class="mailing-btn">
-          <a class="button" style="background-color: var(--color-secondary-light-two);" href="https://docs.meshery.io/project/security-vulnerabilities"
+          <a class="button newsletter-subscribe-btn" style="background-color: var(--color-secondary-light-two);" href="https://docs.meshery.io/project/security-vulnerabilities"
             >Learn More</a>
         </div>
       </div>
@@ -842,7 +881,7 @@
           <h3 class="h3">Discussion Forum</h3>
         </div>
         <div>
-          <a class="button" href="https://discuss.meshery.io">Engage</a>
+          <a class="button" style="color: var(--color-on-brand);" href="https://discuss.meshery.io">Engage</a>
         </div>
       </div>
       <div class="mailing-container mail-link-div">
@@ -872,9 +911,22 @@
     
     <!-- -->
     <li class="post">
-      <span class="post-date">  2026 Feb 11 | </span>
-      <a href="https://discuss.meshery.io/t/your-path-to-becoming-a-certified-meshery-contributor-starts-here/7652" target="_blank" rel="noopener"> Your Path to Becoming a Certified Meshery Contributor Starts Here</a>
-      <span class="post-author" id="7652"> 
+      <span class="post-date">  2023 Jun 22 | </span>
+      <a href="https://discuss.meshery.io/t/newcomers-call-experience-and-star-meshery/2928" target="_blank" rel="noopener noreferrer"> Newcomers call experience and Star Meshery</a>
+      <span class="post-author" id="2928"> 
+        
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
         
           
         
@@ -929,23 +981,16 @@
           
             
             
-        RaunaK Madan
+        Sudhanshu Dasgupta
       </span>
     </li>
     
     <!-- -->
     <li class="post">
-      <span class="post-date">  2026 Apr 22 | </span>
-      <a href="https://discuss.meshery.io/t/issue-while-running-meshery-ui-and-server-in-local/7756" target="_blank" rel="noopener"> Issue while running meshery ui and server in local</a>
-      <span class="post-author" id="7756"> 
+      <span class="post-date">  2026 Nov 29 | </span>
+      <a href="https://discuss.meshery.io/t/draft-kubernetes-special-edition-contributor-badge-feedback-welcome/8388" target="_blank" rel="noopener noreferrer"> [Draft] Kubernetes Special Edition contributor badge - feedback welcome</a>
+      <span class="post-author" id="8388"> 
         
-          
-        
-          
-        
-          
-        
-          
         
           
         
@@ -1022,37 +1067,16 @@
           
             
             
-        Kavitha Karunakaran
+        Madhur Chandran
       </span>
     </li>
     
     <!-- -->
     <li class="post">
-      <span class="post-date">  2026 Jun 23 | </span>
-      <a href="https://discuss.meshery.io/t/there-is-some-error-in-running-the-localhost-of-layer5-in-my-server/7818" target="_blank" rel="noopener"> There is some error in running the localhost of layer5 in my server</a>
-      <span class="post-author" id="7818"> 
+      <span class="post-date">  2026 Nov 23 | </span>
+      <a href="https://discuss.meshery.io/t/looking-for-a-meshmate-devops-nats-jetstream-aiming-for-lfx-gsoc-2027/8343" target="_blank" rel="noopener noreferrer"> Looking for a MeshMate: DevOps + NATS JetStream, aiming for LFX/GSoC 2027 😛</a>
+      <span class="post-author" id="8343"> 
         
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
         
           
         
@@ -1105,15 +1129,36 @@
           
             
             
-        Dhruvesh Mishra
+        Everlie Pham
       </span>
     </li>
     
     <!-- -->
     <li class="post">
-      <span class="post-date">  2026 Aug 02 | </span>
-      <a href="https://discuss.meshery.io/t/docs-pr-meshery-mcp-server-extension-readme-section/7921" target="_blank" rel="noopener"> Docs PR: Meshery MCP Server extension README section</a>
-      <span class="post-author" id="7921"> 
+      <span class="post-date">  2026 Dec 05 | </span>
+      <a href="https://discuss.meshery.io/t/slack-link-is-no-longer-active/8437" target="_blank" rel="noopener noreferrer"> Slack link is no longer active</a>
+      <span class="post-author" id="8437"> 
+        
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
         
           
         
@@ -1176,69 +1221,16 @@
           
             
             
-        Omolade Akinwumi
+        Yash Shah
       </span>
     </li>
     
     <!-- -->
     <li class="post">
-      <span class="post-date">  2026 Jul 28 | </span>
-      <a href="https://discuss.meshery.io/t/rfc-aligning-the-foundation-for-the-meshery-mcp-server/7913" target="_blank" rel="noopener"> RFC: Aligning the Foundation for the Meshery MCP Server</a>
-      <span class="post-author" id="7913"> 
+      <span class="post-date">  2026 Dec 10 | </span>
+      <a href="https://discuss.meshery.io/t/proposal-reducing-duplicate-prs-by-flagging-work-opened-before-issue-assignment/8506" target="_blank" rel="noopener noreferrer"> Proposal :- Reducing duplicate PRs by flagging work opened before issue assignment</a>
+      <span class="post-author" id="8506"> 
         
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
         
           
         
@@ -1265,35 +1257,16 @@
           
             
             
-        yatharth katta
+        Aadi
       </span>
     </li>
     
     <!-- -->
     <li class="post">
-      <span class="post-date">  2026 Aug 14 | </span>
-      <a href="https://discuss.meshery.io/t/design-meshery-mcp-server-architecture-and-registration-interface/7954" target="_blank" rel="noopener"> Design: Meshery MCP Server architecture and registration interface</a>
-      <span class="post-author" id="7954"> 
+      <span class="post-date">  2026 Nov 25 | </span>
+      <a href="https://discuss.meshery.io/t/looking-for-a-meshmate-building-first-principles-fluency-in-ci-cd-mesheryctl-backend-kubernetes/8366" target="_blank" rel="noopener noreferrer"> Looking for a MeshMate — Building First-Principles Fluency in CI/CD, mesheryctl/Backend &amp; Kubernetes</a>
+      <span class="post-author" id="8366"> 
         
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
         
           
         
@@ -1334,46 +1307,16 @@
           
             
             
-        Akash Naickar
+        
       </span>
     </li>
     
     <!-- -->
     <li class="post">
-      <span class="post-date">  2026 Oct 27 | </span>
-      <a href="https://discuss.meshery.io/t/looking-for-a-meshmate-seeking-an-experienced-meshery-contributor-as-a-guide/8166" target="_blank" rel="noopener"> Looking for a MeshMate: Seeking an Experienced Meshery Contributor as a Guide</a>
-      <span class="post-author" id="8166"> 
+      <span class="post-date">  2026 Dec 12 | </span>
+      <a href="https://discuss.meshery.io/t/design-spec-selective-retry-for-failed-deployment-components-meshery-meshery-23911/8545" target="_blank" rel="noopener noreferrer"> [Design Spec] Selective Retry for Failed Deployment Components (meshery/meshery#23911)</a>
+      <span class="post-author" id="8545"> 
         
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-            
-            
-        Aryan Patel
-      </span>
-    </li>
-    
-    <!-- -->
-    <li class="post">
-      <span class="post-date">  2026 Oct 09 | </span>
-      <a href="https://discuss.meshery.io/t/how-to-present-an-issue-pr-in-a-development-meeting-feedback-wanted/8107" target="_blank" rel="noopener"> How to Present an Issue/PR in a Development Meeting: feedback wanted</a>
-      <span class="post-author" id="8107"> 
         
           
         
@@ -1396,31 +1339,6 @@
           
         
           
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-        
-          
-            
-            
-        Akshay Nazare
-      </span>
-    </li>
-    
-    <!-- -->
-    <li class="post">
-      <span class="post-date">  2026 Oct 26 | </span>
-      <a href="https://discuss.meshery.io/t/looking-for-a-meshmate-frontend-backend-cloud-native-development/8161" target="_blank" rel="noopener"> Looking for a MeshMate — Frontend, Backend & Cloud-Native Development</a>
-      <span class="post-author" id="8161"> 
         
           
         
@@ -1455,15 +1373,112 @@
           
             
             
-        Sajan Bisht
+        Nishant JS
       </span>
     </li>
     
     <!-- -->
     <li class="post">
       <span class="post-date">  2026 Nov 10 | </span>
-      <a href="https://discuss.meshery.io/t/new-comer-here-and-looking-for-meshmates/8271" target="_blank" rel="noopener"> New comer here and looking for Meshmates</a>
-      <span class="post-author" id="8271"> 
+      <a href="https://discuss.meshery.io/t/cannot-read-properties-of-undefined-reading-selectedenvs/8273" target="_blank" rel="noopener noreferrer"> Cannot read properties of undefined (reading &#39;selectedEnvs&#39;)</a>
+      <span class="post-author" id="8273"> 
+        
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+            
+            
+        saka Abiona
+      </span>
+    </li>
+    
+    <!-- -->
+    <li class="post">
+      <span class="post-date">  2026 Nov 24 | </span>
+      <a href="https://discuss.meshery.io/t/guidance-needed-recurring-ci-failures-on-pr-24033/8355" target="_blank" rel="noopener noreferrer"> Guidance needed: Recurring CI failures on PR #24033</a>
+      <span class="post-author" id="8355"> 
+        
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
         
           
         
@@ -1490,7 +1505,81 @@
           
             
             
+        Arpan Dasgupta
+      </span>
+    </li>
+    
+    <!-- -->
+    <li class="post">
+      <span class="post-date">  2026 Dec 10 | </span>
+      <a href="https://discuss.meshery.io/t/resolving-no-mistakes-pr-creation-failures-when-using-multiple-github-accounts/8509" target="_blank" rel="noopener noreferrer"> Resolving no-mistakes PR creation failures when using multiple GitHub accounts</a>
+      <span class="post-author" id="8509"> 
         
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+        
+          
+            
+            
+        Adeoye Oluwaferanmi
       </span>
     </li>
     
@@ -1609,7 +1698,7 @@
 						Run Meshery</a></li>
 				
 				<li><a target="_blank" 
-						href="/integrations
+						href="/integrations/
 " >
 						
 						Integrations</a></li>
@@ -1702,7 +1791,7 @@
 " class="dockerhub-icon" >
 						
 						
-		<svg height="512px" style="enable-background:new 0 0 512 512;" version="1.1" viewBox="0 0 512 512" width="512px" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><g id="comp_x5F_97-docker"><g><rect height="43.193" width="47.506" x="229.999" y="147.225"/><rect height="42.69" width="47.506" x="229.999" y="199.115"/><rect height="43.193" width="47.506" x="173.869" y="147.225"/><rect height="42.691" width="47.507" x="286.2" y="199.043"/><rect height="43.625" width="47.506" x="229.999" y="94.975"/><rect height="43.193" width="47.505" x="117.738" y="147.225"/><rect height="42.691" width="47.506" x="173.869" y="199.043"/><path d="M476.441,219.095c-10.35-6.972-34.21-9.487-52.537-6.036c-2.371-17.249-12.003-32.27-29.538-45.782l-10.062-6.685    l-6.685,10.062c-13.225,19.98-16.817,52.896-2.658,74.602c-6.252,3.377-18.545,7.978-34.786,7.689H27.757    c-6.252,36.511,4.169,83.945,31.624,116.501c26.663,31.551,66.623,47.579,118.872,47.579c113.124,0,196.851-52.104,236.021-146.76    c15.381,0.288,48.584,0.073,65.618-32.483c1.078-1.797,4.743-9.488,6.107-12.291L476.441,219.095z"/><polygon points="109.186,199.043 109.113,199.043 61.68,199.043 61.68,241.734 109.186,241.734   "/><rect height="42.691" width="47.505" x="117.738" y="199.043"/></g></g><g id="Layer_1"/></svg>
+		<svg viewBox="0 0 1251.74 754.67" xmlns="http://www.w3.org/2000/svg"><path d="M1077.76 0c-75.81 0-137.27 61.46-137.27 137.27C940.48 61.46 879.02 0 803.21 0H629.23v110.51c0 84.77 68.72 153.49 153.49 153.49h86.97v82.26h-84.37c-131.59 0-238.28-106.66-238.28-238.25V0H223.46C100.04 0 0 100.03 0 223.43v307.8c0 123.4 100.04 223.43 223.46 223.43h561.87c123.42 0 223.46-100.03 223.46-223.43V264h89.46c84.77 0 153.49-68.72 153.49-153.49V0z"/></svg>
 	
 
 						
@@ -1811,47 +1900,15 @@
 
 
 <script type="text/javascript">
-	let toggleBtn = document.getElementById("mode-toggle-btn")
-	toggleBtn.onclick = setMode;
-
-	if (localStorage.getItem("mode") === null) {
-    	localStorage.setItem("mode", "dark-mode");
-    }
-
-	const isDark = document.body.classList.contains("dark-mode");
-	const currentMode = localStorage.getItem("mode");
-	if (isDark ^ (currentMode === "dark-mode")) {
-		setMode();
-	} else {
-		// Body already matches the stored theme, so setMode() is not called here.
-		// Sync every theme-aware logo to the current theme so logos that render
-		// after the header script (such as #l5-logo) show the correct image on
-		// load instead of waiting for a manual toggle.
-		document.querySelectorAll("#logo-dark-light, .logo-dark-light").forEach(e => {
-			e.src = document.body.classList.contains("dark-mode") ? e.dataset.logoForDark : e.dataset.logoForLight;
-		});
+	const toggleBtn = document.getElementById("mode-toggle-btn");
+	if (toggleBtn) {
+		toggleBtn.onclick = () => {
+			const nextMode = document.body.classList.contains("dark-mode") ? "light-mode" : "dark-mode";
+			if (window.__applyTheme) {
+				window.__applyTheme(nextMode, { persist: true });
+			}
+		};
 	}
-
-	function setMode() {
-		document.body.classList.toggle("dark-mode")
-
-		let allLogos = document.querySelectorAll("#logo-dark-light, .logo-dark-light");
-		if (document.body.classList.contains("dark-mode")) {
-			allLogos.forEach(e => e.src = e.dataset.logoForDark)
-		} else {
-			allLogos.forEach(e => e.src = e.dataset.logoForLight)
-		}
-		if (document.body.classList.contains("dark-mode")) {
-			localStorage.setItem("mode", "dark-mode")
-		} else {
-			localStorage.setItem("mode", "light-mode")
-		}
-		document.dispatchEvent(new CustomEvent("themeChange",{
-			detail : {value : localStorage.getItem("mode")},
-			bubbles: true ,
-		}))
-	}
-
 </script>
 
 
